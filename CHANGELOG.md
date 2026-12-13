@@ -6,6 +6,11 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.22.2 — 2026-12-14
+
+- Metadata release: added CITATION.cff so Zenodo records list the
+  correct author. No code or behaviour changes.
+
 ## 3.22.1 — 2026-12-13
 
 - Host Monitor: long transport or connection error messages in a host card's header now elide to fit the card width (with the full message preserved in the tooltip and plain-text rendering for `<...>` errors) instead of widening the card and pushing neighbouring cards off-screen.
