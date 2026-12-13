@@ -6,6 +6,12 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.22.0 — 2026-12-13
+
+- Shareable host profiles (`.pmejhst`): **Hosts... → Export...** and **Import...** export and import a host profile together with its optional saved presets as plain UTF-8 JSON. Local-only paths and auth material (`key_path`, `equal_path`, `server_id`, `server_key_path`, `server_ca_file`) are always omitted on export and ignored on import.
+- `{{ASK}}` placeholders in `.pmejhst` files: `{{ASK}}`, `{{ASK:Label}}`, and `{{ASK:Label|default}}` prompt the importer once in a single dialog and substitute the entered value everywhere the same label appears across the host and bundled presets. Blank fields stay blank without prompting, and shell variables (`$USER`) and command tags (`{input}`) are left untouched.
+- Added a ready-to-import ISCT TSUBAME 4.0 example bundle (`docs/examples/isct-tsubame.pmejhst`).
+
 ## 3.21.3 — 2026-12-13
 
 - Submit window: clicking **Save** when `(new preset)` is selected now asks for the preset name (pre-filled with the job name) instead of silently saving the preset under the job name. Updating an already-selected preset still overwrites it directly.

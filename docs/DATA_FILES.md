@@ -59,3 +59,25 @@ A Job Server job carries Job Manager's record as one of its uploaded files, and
 the server writes its own `.moleditpy_server_job.json` beside it with what only
 the server knows: its job id, owner, the account and machine the job ran under,
 its working directory and its note history.
+
+## Shareable host profiles (`.pmejhst`)
+
+Use **Hosts... → Export...** and **Import...** to share a host profile (and
+optionally its saved presets) as a plain UTF-8 JSON file with the `.pmejhst`
+extension. Local-only paths and auth material (`key_path`, `equal_path`,
+`server_id`, `server_key_path`, `server_ca_file`) are stripped on export and
+ignored on import.
+
+Any string field in the host or bundled presets may include `{{ASK}}` markers
+so the importer is prompted for their own values in one dialog:
+
+- `{{ASK}}` — prompts using the field's own label (e.g. `Username`).
+- `{{ASK:Label}}` — prompts once for `Label` and substitutes the answer
+  everywhere the same label appears across the host and presets (e.g.
+  `"-g {{ASK:TSUBAME group}}"`).
+- `{{ASK:Label|default}}` — pre-fills the prompt with `default`.
+
+Blank fields (`""`) remain blank and never prompt. Shell variables (`$USER`,
+`$HOME`) and command placeholders (`{input}`, `{stem}`) are left untouched.
+See [docs/examples/isct-tsubame.pmejhst](examples/isct-tsubame.pmejhst) for a
+complete example.

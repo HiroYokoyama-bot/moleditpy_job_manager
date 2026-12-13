@@ -12,7 +12,7 @@ TSUBAME 4.0 公式「利用の手引き」に従い、`~/.ssh/config` に公開�
 
 ## 2. Host プロファイル設定
 
-**Extensions → Job Manager → Job Monitor → Hosts...** から TSUBAME 用のホストを追加します。
+テンプレート [docs/examples/isct-tsubame.pmejhst](examples/isct-tsubame.pmejhst) を **Extensions → Job Manager → Job Monitor → Hosts... → Import...** から読み込むと、`TSUBAME group` の入力ダイアログ 1 回でホストと初期プリセットをまとめて登録できます。手動で設定する場合は以下を入力してください：
 
 | 項目 | 推奨設定 | 補足 |
 |---|---|---|

@@ -1,0 +1,50 @@
+{
+  "format": "moleditpy-job-host",
+  "format_version": 1,
+  "description": "ISCT TSUBAME 4.0 (Altair Grid Engine / UGE). Uses ~/.ssh/config alias 'tsubame', disables Host Monitor login-node sampling, and polls every 180 s.",
+  "host": {
+    "name": "TSUBAME 4.0",
+    "hostname": "tsubame",
+    "username": "",
+    "port": 22,
+    "backend": "openssh",
+    "scheduler": "sge",
+    "jump_host": "",
+    "remote_root": "~/work",
+    "load_profile": true,
+    "enabled": true,
+    "submit_options": "",
+    "monitor_usage": false,
+    "monitor_interval": 0,
+    "poll_interval": 180
+  },
+  "presets": [
+    {
+      "name": "TSUBAME trial (free, 2 min)",
+      "queue": "",
+      "account": "",
+      "walltime": "00:02:00",
+      "memory": "",
+      "extra_directives": [
+        "#$ -l cpu_4=1"
+      ],
+      "submit_options": "",
+      "command_template": "echo hello && hostname && date",
+      "auto_download": false
+    },
+    {
+      "name": "TSUBAME cpu_4 (1h)",
+      "queue": "",
+      "account": "",
+      "walltime": "1:00:00",
+      "memory": "",
+      "extra_directives": [
+        "#$ -l cpu_4=1"
+      ],
+      "submit_options": "-g {{ASK:TSUBAME group}}",
+      "command_template": "",
+      "auto_download": false
+    }
+  ],
+  "default_preset": "TSUBAME cpu_4 (1h)"
+}

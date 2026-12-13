@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import Qt
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -32,6 +34,16 @@ from .host_profile_form import (
     KEY_TIP as KEY_TIP,
 )
 from .host_profile_form import HostProfileForm
+from .host_share import (
+    HOST_FILE_EXTENSION,
+    HOST_FILE_FILTER,
+    collect_prompts,
+    dump_host_bundle,
+    export_host_bundle,
+    load_host_bundle,
+    resolve_host_bundle,
+)
+from .host_share_dialog import HostExportDialog, HostImportPromptDialog
 from .models import (
     BACKEND_LOCAL,
     BACKEND_PARAMIKO,
@@ -41,6 +53,7 @@ from .models import (
     SCHEDULER_SHELL,
     SCHEDULER_WINDOWS,
     HostProfile,
+    sanitize_name,
 )
 from .runner import apply_queue_limits, probe_resources, queue_paused, set_queue_paused
 from .service import JobService
@@ -134,6 +147,21 @@ class HostsDialog(QDialog):
         for arrow in (self.btn_up, self.btn_down):
             buttons.addWidget(arrow)
         left.addLayout(buttons)
+
+        share_buttons = QHBoxLayout()
+        self.btn_import_host = QPushButton("Import...")
+        self.btn_import_host.setToolTip(
+            "Import a shared .pmejhst host profile (and any bundled presets)."
+        )
+        self.btn_import_host.clicked.connect(self._import_host)
+        self.btn_export_host = QPushButton("Export...")
+        self.btn_export_host.setToolTip(
+            "Export the selected host profile as a shareable .pmejhst file."
+        )
+        self.btn_export_host.clicked.connect(self._export_host)
+        share_buttons.addWidget(self.btn_import_host)
+        share_buttons.addWidget(self.btn_export_host)
+        left.addLayout(share_buttons)
         outer.addLayout(left, 1)
 
         # The editing column scrolls: Connection, Advanced and the queue row
@@ -294,6 +322,7 @@ class HostsDialog(QDialog):
             self.btn_test,
             self.btn_save,
             self.btn_remove,
+            self.btn_export_host,
         ):
             widget.setEnabled(enabled)
         self._update_move_buttons()
@@ -739,6 +768,85 @@ class HostsDialog(QDialog):
             self.spin_connect_timeout,
         ):
             widget.setEnabled(enabled)
+
+    def _export_host(self) -> None:
+        host = self._current or self._selected_host()
+        if host is None:
+            return
+        export_copy = self._collect(HostProfile.from_dict(host.to_dict()))
+        presets = self.store.presets_for_host(host.id)
+        default_preset_id = self.store.default_preset_id(host.id)
+        dialog = HostExportDialog(export_copy, presets, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        suggested = f"{sanitize_name(export_copy.name or 'host')}{HOST_FILE_EXTENSION}"
+        path_str, _ = QFileDialog.getSaveFileName(
+            self, "Export host profile", suggested, HOST_FILE_FILTER
+        )
+        if not path_str:
+            return
+        target = Path(path_str)
+        if target.suffix.lower() not in (HOST_FILE_EXTENSION, ".json"):
+            target = target.with_suffix(HOST_FILE_EXTENSION)
+        bundle = export_host_bundle(
+            export_copy,
+            presets,
+            include_presets=dialog.include_presets(),
+            default_preset_id=default_preset_id,
+            ask_fields=dialog.ask_fields(),
+            description=dialog.description(),
+        )
+        try:
+            target.write_text(dump_host_bundle(bundle), encoding="utf-8")
+        except OSError as exc:
+            QMessageBox.warning(self, "Export host profile", f"Could not write file:\n{exc}")
+            return
+        self.lbl_test.setText(f"Exported '{export_copy.name}' to {target.name}.")
+
+    def _import_host(self) -> None:
+        if not self._confirm_discard():
+            return
+        path_str, _ = QFileDialog.getOpenFileName(self, "Import host profile", "", HOST_FILE_FILTER)
+        if not path_str:
+            return
+        try:
+            text = Path(path_str).read_text(encoding="utf-8")
+            bundle = load_host_bundle(text)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Import host profile", f"Could not import file:\n{exc}")
+            return
+
+        prompts = collect_prompts(bundle)
+        answers = {}
+        if prompts:
+            prompt_dialog = HostImportPromptDialog(bundle, prompts, self)
+            if prompt_dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            answers = prompt_dialog.answers()
+
+        try:
+            resolved = resolve_host_bundle(
+                bundle,
+                answers=answers,
+                existing_names=[h.name for h in self.store.host_list()],
+            )
+        except ValueError as exc:
+            QMessageBox.warning(self, "Import host profile", f"Could not import file:\n{exc}")
+            return
+
+        self.store.add_host(resolved.host)
+        for preset in resolved.presets:
+            self.store.add_preset(preset)
+        if resolved.default_preset_id:
+            self.store.set_default_preset(resolved.host.id, resolved.default_preset_id)
+        self._reschedule_polling()
+        self._reload_list(select_id=resolved.host.id)
+        if resolved.presets:
+            self.lbl_test.setText(
+                f"Imported '{resolved.host.name}' with {len(resolved.presets)} preset(s)."
+            )
+        else:
+            self.lbl_test.setText(f"Imported '{resolved.host.name}'.")
 
     def _collect(self, host: HostProfile) -> HostProfile:
         return self.profile_form._collect(host)

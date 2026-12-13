@@ -12,7 +12,7 @@ Set up SSH key authentication for TSUBAME 4.0 in `~/.ssh/config` (following the 
 
 ## 2. Host profile
 
-Open **Extensions → Job Manager → Job Monitor → Hosts...** and add a host:
+You can import the ready-made template [docs/examples/isct-tsubame.pmejhst](examples/isct-tsubame.pmejhst) via **Extensions → Job Manager → Job Monitor → Hosts... → Import...** (it asks for your `TSUBAME group` once and adds both the host and starter presets), or configure the host manually:
 
 | Field | Recommended value | Notes |
 |---|---|---|
