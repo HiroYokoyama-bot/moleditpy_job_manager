@@ -6,6 +6,10 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.22.1 — 2026-12-13
+
+- Host Monitor: long transport or connection error messages in a host card's header now elide to fit the card width (with the full message preserved in the tooltip and plain-text rendering for `<...>` errors) instead of widening the card and pushing neighbouring cards off-screen.
+
 ## 3.22.0 — 2026-12-13
 
 - Shareable host profiles (`.pmejhst`): **Hosts... → Export...** and **Import...** export and import a host profile together with its optional saved presets as plain UTF-8 JSON. Local-only paths and auth material (`key_path`, `equal_path`, `server_id`, `server_key_path`, `server_ca_file`) are always omitted on export and ignored on import.

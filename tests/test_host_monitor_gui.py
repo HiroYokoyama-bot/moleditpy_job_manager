@@ -1602,3 +1602,34 @@ class TestChoosingHosts(HostMonitorTestCase):
         before = self.store.get_pref("host_monitor_hidden_hosts")
         self.run_chooser(accept=False, untick=("second",))
         self.assertEqual(self.store.get_pref("host_monitor_hidden_hosts"), before)
+
+
+class TestLongErrorDoesNotStretchCard(HostMonitorTestCase):
+    """A long transport error elides in the header instead of widening the card."""
+
+    def test_long_error_keeps_card_width_bounded_and_preserves_tooltip(self):
+        from PySide6.QtWidgets import QApplication
+
+        dialog = self.monitor()
+        card = dialog.cards[self.host.id]
+        base_min_w = card.minimumSizeHint().width()
+        base_hint_w = card.sizeHint().width()
+
+        long_error = (
+            "<urlopen error [WinError 10060] "
+            "A connection attempt failed because the connected party did not properly respond "
+            "after a period of time, or established connection failed because connected host "
+            "has failed to respond> - retrying in 16s"
+        )
+        card.show_error(long_error)
+        QApplication.processEvents()
+
+        self.assertEqual(card.lbl_state.text(), long_error)
+        self.assertEqual(card.lbl_state.toolTip(), long_error)
+        self.assertEqual(card.toolTip(), long_error)
+        self.assertEqual(card.lbl_state.minimumSizeHint().width(), 0)
+        self.assertLessEqual(card.minimumSizeHint().width(), base_min_w)
+        self.assertLessEqual(card.sizeHint().width(), max(base_hint_w, 340))
+        # Rendering with a narrow width exercises paintEvent elision without crashing.
+        card.resize(260, card.sizeHint().height())
+        card.grab()
