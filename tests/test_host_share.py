@@ -8,7 +8,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtWidgets import QApplication, QDialog
+try:
+    from PySide6.QtWidgets import QApplication, QDialog
+
+    _HAS_QT = True
+except ImportError:
+    _HAS_QT = False
 
 from job_manager.host_share import (
     FORMAT_NAME,
@@ -20,19 +25,16 @@ from job_manager.host_share import (
     load_host_bundle,
     resolve_host_bundle,
 )
-from job_manager.host_share_dialog import HostExportDialog, HostImportPromptDialog
-from job_manager.hosts_dialog import HostsDialog
 from job_manager.models import (
     BACKEND_OPENSSH,
     SCHEDULER_SGE,
     HostProfile,
     SubmitPreset,
 )
-from job_manager.service import JobService
 from job_manager.store import JobStore
 
 
-def _ensure_app() -> QApplication:
+def _ensure_app():
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
@@ -194,8 +196,12 @@ class TestHostShareLogic(unittest.TestCase):
             load_host_bundle(json.dumps({"format": FORMAT_NAME, "format_version": 1}))
 
 
+@unittest.skipUnless(_HAS_QT, "PySide6 is not installed")
 class TestHostsDialogShareUI(unittest.TestCase):
     def setUp(self):
+        from job_manager.hosts_dialog import HostsDialog
+        from job_manager.service import JobService
+
         _ensure_app()
         self.tmp = tempfile.mkdtemp(prefix="jm_host_share_")
         self.store = JobStore(self.tmp)
@@ -227,6 +233,8 @@ class TestHostsDialogShareUI(unittest.TestCase):
         self.addCleanup(self.dialog.deleteLater)
 
     def test_export_and_import_roundtrip_with_ask_prompt(self):
+        from job_manager.host_share_dialog import HostExportDialog, HostImportPromptDialog
+
         out_path = Path(self.tmp) / "tsubame.pmejhst"
 
         def fake_export_exec(dlg: HostExportDialog):
@@ -281,6 +289,8 @@ class TestHostsDialogShareUI(unittest.TestCase):
         self.assertEqual(self.store.default_preset_id(imported.id), imported_presets[0].id)
 
     def test_import_cancel_at_prompt_leaves_store_unchanged(self):
+        from job_manager.host_share_dialog import HostImportPromptDialog
+
         out_path = Path(self.tmp) / "ask.pmejhst"
         bundle = export_host_bundle(self.host, ask_fields=["username"])
         out_path.write_text(dump_host_bundle(bundle), encoding="utf-8")
