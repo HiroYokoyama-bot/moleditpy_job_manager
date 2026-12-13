@@ -540,6 +540,48 @@ class _FixedLine(QLabel):
         self.setText("".join(parts))
 
 
+class _ElidedLabel(QLabel):
+    """Single-line plain-text label that elides on paint without stretching its card.
+
+    Keeping the full string in ``text()`` lets tooltips and callers read the
+    untruncated message while ``minimumSizeHint()`` and ``sizeHint()`` stay
+    bounded so a long transport error never pushes the host grid wider.
+    """
+
+    MAX_HINT_WIDTH = 180
+
+    def __init__(self, text: str = "", parent: Optional[QWidget] = None) -> None:
+        super().__init__(text, parent)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setWordWrap(False)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's spelling
+        return QSize(0, super().minimumSizeHint().height())
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt's spelling
+        hint = super().sizeHint()
+        return QSize(min(hint.width(), self.MAX_HINT_WIDTH), hint.height())
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt's spelling
+        painter = QPainter(self)
+        rect = self.contentsRect()
+        elided = self.fontMetrics().elidedText(
+            self.text(), Qt.TextElideMode.ElideRight, max(0, rect.width())
+        )
+        self.style().drawItemText(
+            painter,
+            rect,
+            int(self.alignment()),
+            self.palette(),
+            self.isEnabled(),
+            elided,
+            self.foregroundRole(),
+        )
+
+
 class HostCard(QFrame):
     """One host: what it is doing now, and its history on a double click."""
 
@@ -556,11 +598,11 @@ class HostCard(QFrame):
         outer.setSpacing(6)
 
         header = QHBoxLayout()
+        header.setSpacing(8)
         self.lbl_name = QLabel(f"<b>{escape(str(host.name))}</b>")
-        self.lbl_state = QLabel("waiting...")
+        self.lbl_state = _ElidedLabel("waiting...", self)
         header.addWidget(self.lbl_name)
-        header.addStretch(1)
-        header.addWidget(self.lbl_state)
+        header.addWidget(self.lbl_state, 1)
         outer.addLayout(header)
 
         self.lbl_target = QLabel(host.target)
@@ -577,6 +619,8 @@ class HostCard(QFrame):
         font.setPointSizeF(max(7.5, font.pointSizeF() * 0.85))
         self.lbl_load_avg.setFont(font)
         self.lbl_load_avg.setTextFormat(Qt.TextFormat.PlainText)
+        self.lbl_load_avg.setMinimumWidth(0)
+        self.lbl_load_avg.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.lbl_load_avg.setText(BLANK)
         outer.addWidget(self.lbl_load_avg)
 
@@ -821,6 +865,7 @@ class HostCard(QFrame):
         elif stats.threads and not stats.cores:
             cores = f"{stats.threads} threads"
         self.lbl_state.setText(cores)
+        self.lbl_state.setToolTip("")
 
         load = stats.load[0] if stats.load else 0.0
         threads = stats.threads or stats.cores
@@ -921,6 +966,7 @@ class HostCard(QFrame):
     def show_not_sampled(self) -> None:
         """Jobs only: the host is set not to be sampled (a shared login node)."""
         self.lbl_state.setText(NOT_SAMPLED)
+        self.lbl_state.setToolTip("")
         self.setToolTip(
             "Load and memory are not sampled on this host (Hosts... > Monitoring). "
             "Its jobs are still listed."
@@ -933,7 +979,8 @@ class HostCard(QFrame):
     def show_error(self, message: str) -> None:
         first = message.splitlines()[0] if message else "no answer"
         self.lbl_state.setText(first)
-        self.setToolTip(first)
+        self.lbl_state.setToolTip(message or first)
+        self.setToolTip(message or first)
         self.meter_cpu.show_value(0.0, "-")
         self.meter_memory.show_value(0.0, "-")
         self.meter_gpu.show_value(0.0, "-")
