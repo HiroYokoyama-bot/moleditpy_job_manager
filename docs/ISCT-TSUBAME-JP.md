@@ -34,14 +34,21 @@ TSUBAME 4.0 公式「利用の手引き」に従い、`~/.ssh/config` に公開�
 
 | 項目 | 推奨設定 | 理由 |
 |---|---|---|
-| Extra directives | `#$ -l cpu_4=1`（`cpu_8=1`, `node_q=1`, `node_f=1` 等） | TSUBAME 4.0 では資源タイプ指定で CPU / GPU を割り当てるため |
-| Walltime | 例: `1:00:00` | `#$ -l h_rt=1:00:00` が自動生成されます（通常キュー最大 24 時間） |
-| Memory | *（空欄）* | **重要:** 値を入力すると `#$ -l h_vmem=...` が出力され、TSUBAME の資源タイプ指定と衝突・エラーの原因になります |
+| Extra directives | `#$ -l cpu_4=1`（`cpu_8=1`, `node_q=1`, `node_f=1` 等） | **必須**（**Submit options** に `-l ...` を書く場合を除く）。TSUBAME 4.0 では資源タイプ指定で CPU / GPU を割り当てるため |
+| Walltime | 例: `00:01:00`（お試し） / `1:00:00`（本番） | **必須**（**Submit options** に `-l h_rt=...` を書く場合を除く）。`#$ -l h_rt=...` が自動生成されます。未指定だと `Job is rejected. h_rt must be specified.` でエラーになります（お試し実行は最大 3 分、通常キュー最大 24 時間） |
+| Memory | *（空欄）* | **重要:** 値を入力すると `#$ -l h_vmem=...` が出力され、TSUBAME の資源タイプ指定と衝突・エラーの原因になります。入力ファイルからの CPU/Memory 自動取得チェックも OFF にしておくことを推奨します |
 | Account | *（空欄）* | **重要:** 値を入力すると `#$ -A ...` が出力されます。TSUBAME のグループ指定は **Submit options** の `-g` を使います |
 | Queue | *（通常は空欄）* | 資源タイプ（`-l ...`）で自動的に割り当てられます |
 | Modules / Pre-commands | 例: `module load ...` | 計算コマンド実行前に計算ノード側で読み込まれます |
 
-### 生成される投入コマンド・スクリプトの例
+### 資源タイプと実行時間（`h_rt`）の 2 通りの指定方法
+
+TSUBAME 4.0 では**資源タイプ**（`-l cpu_4=1` 等）と **`h_rt`** の両方が必須です。以下のどちらの書き方でも動作します。
+
+- **方法 A（各欄に分けて指定）**: **Walltime**（例: `1:00:00`）、**Extra directives**（例: `#$ -l cpu_4=1`）、**Submit options**（本番は `-g tga-example`、お試し実行は空欄）をそれぞれ入力
+- **方法 B（`Submit options` にまとめて指定）**: **Walltime** と **Extra directives** は空欄のまま、**Submit options** に `-g tga-example -l cpu_4=1 -l h_rt=01:00:00`（無料のお試し実行なら `-l cpu_4=1 -l h_rt=00:01:00`）とまとめて入力
+
+### 生成される投入コマンド・スクリプトの例（方法 A）
 
 `Submit options` に `-g tga-example`、`Walltime` に `1:00:00`、`Extra directives` に `#$ -l cpu_4=1` を設定した場合、実行コマンドは以下になります。
 

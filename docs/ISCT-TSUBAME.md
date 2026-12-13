@@ -34,14 +34,21 @@ In **New Job...** (and saved presets for this host):
 
 | Field | Recommended value | Why |
 |---|---|---|
-| Extra directives | `#$ -l cpu_4=1` (or `cpu_8=1`, `node_q=1`, `node_f=1`, etc.) | TSUBAME 4.0 allocates CPU/GPU resources via resource types rather than generic SGE parallel environments |
-| Walltime | e.g. `1:00:00` | Emits `#$ -l h_rt=1:00:00` (normal queue limit is 24 hours) |
-| Memory | *(leave empty)* | **Important:** filling Memory emits `#$ -l h_vmem=...`, which conflicts with TSUBAME's fixed resource-type allocations |
+| Extra directives | `#$ -l cpu_4=1` (or `cpu_8=1`, `node_q=1`, `node_f=1`, etc.) | **Required** (unless passed in **Submit options**): TSUBAME 4.0 allocates CPU/GPU resources via resource types rather than generic SGE parallel environments |
+| Walltime | e.g. `00:01:00` (trial) / `1:00:00` (paid) | **Required** (unless `-l h_rt=...` is passed in **Submit options**): emits `#$ -l h_rt=...`. Omitting it fails with `Job is rejected. h_rt must be specified.` (trial limit: 3 minutes; normal queue limit: 24 hours) |
+| Memory | *(leave empty)* | **Important:** filling Memory emits `#$ -l h_vmem=...`, which conflicts with TSUBAME's fixed resource-type allocations. Also keep **Read CPUs and memory from the input file** unchecked so Memory is not filled automatically |
 | Account | *(leave empty)* | **Important:** filling Account emits `#$ -A ...`; TSUBAME expects `-g <group>` in **Submit options** instead |
 | Queue | *(leave empty unless needed)* | Standard TSUBAME jobs select resources via `-l <resource_type>=<count>` |
 | Modules / Pre-commands | e.g. `module load ...` | Loaded inside the compute-node job script before your calculation command |
 
-### Example generated submission
+### Two ways to specify resources and walltime
+
+TSUBAME 4.0 requires **both** a resource type (`-l cpu_4=1`, etc.) and `h_rt`. Either form works:
+
+- **Option A — Separate fields (script directives):** set **Walltime** (e.g. `1:00:00`), **Extra directives** (`#$ -l cpu_4=1`), and **Submit options** (`-g tga-example`, or empty for a free trial run).
+- **Option B — All in Submit options (`qsub` flags):** leave **Walltime** and **Extra directives** empty and put `-g tga-example -l cpu_4=1 -l h_rt=01:00:00` (or `-l cpu_4=1 -l h_rt=00:01:00` for a free trial run) directly in **Submit options**.
+
+### Example generated submission (Option A)
 
 With `Submit options` set to `-g tga-example`, `Walltime` set to `1:00:00`, and `Extra directives` set to `#$ -l cpu_4=1`, Job Manager submits:
 
