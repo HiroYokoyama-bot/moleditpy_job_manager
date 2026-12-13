@@ -6,6 +6,11 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.21.3 — 2026-12-13
+
+- Submit window: clicking **Save** when `(new preset)` is selected now asks for the preset name (pre-filled with the job name) instead of silently saving the preset under the job name. Updating an already-selected preset still overwrites it directly.
+- Documentation: added English and Japanese setup guides for ISCT TSUBAME 4.0 (`docs/ISCT-TSUBAME.md`, `docs/ISCT-TSUBAME-JP.md`).
+
 ## 3.21.2 — 2026-12-09
 
 - The helper queue (bash and PowerShell) honours a request for 0 CPUs, as a Job Server already did. Such a job reserves no cores and starts even while every core is taken; a GPU job with 0 CPUs still waits for its GPU. Before, 0 was counted as one core, so a GPU job or a job that only waits sat behind a calculation holding the whole machine. Entries without a core count still mean one core.

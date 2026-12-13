@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMessageBox,
@@ -305,8 +306,8 @@ class SubmitDialog(QDialog):
         # Beside the list they act on, and well away from Submit.
         self.btn_save_preset = QPushButton("Save")
         self.btn_save_preset.setToolTip(
-            "Save these settings: over the selected preset, or as a new one named "
-            "after the job when (new preset) is selected."
+            "Save these settings: over the selected preset, or ask for a name "
+            "to save a new one when (new preset) is selected."
         )
         self.btn_save_preset.clicked.connect(self._save_preset)
         self.btn_delete_preset = QPushButton("Delete")
@@ -1550,8 +1551,16 @@ class SubmitDialog(QDialog):
             preset.id = existing_id
             preset.name = self.cmb_preset.currentText()
         else:
-            name = self.txt_job_name.text().strip() or "preset"
-            preset.name = name
+            default_name = self.txt_job_name.text().strip()
+            name, accepted = QInputDialog.getText(
+                self,
+                "Save preset",
+                "Name for this preset:",
+                text=default_name,
+            )
+            if not accepted or not name.strip():
+                return
+            preset.name = name.strip()
         self.store.add_preset(preset)
         self._on_host_changed()
         index = self.cmb_preset.findData(preset.id)

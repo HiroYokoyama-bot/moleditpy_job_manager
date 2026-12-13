@@ -920,13 +920,44 @@ class TestSubmitDialog(DialogTestCase):
         self.assertLessEqual(self.dialog._preferred_height(4000), 4000)
         self.assertGreaterEqual(self.dialog._preferred_height(640), 400)
 
-    def test_saving_a_preset(self):
-        self.dialog.txt_job_name.setText("orca opt")
+    def test_saving_a_preset_asks_for_name_when_new(self):
+        self.dialog.txt_job_name.setText("hello_tsubame")
         self.dialog.txt_queue.setText("short")
-        self.dialog._save_preset()
+        with patch(
+            "job_manager.submit_dialog.QInputDialog.getText",
+            return_value=("TSUBAME cpu_4", True),
+        ) as prompt:
+            self.dialog._save_preset()
+        prompt.assert_called_once()
+        self.assertEqual(prompt.call_args.kwargs.get("text"), "hello_tsubame")
         presets = self.store.presets_for_host(self.host.id)
         self.assertEqual(len(presets), 1)
+        self.assertEqual(presets[0].name, "TSUBAME cpu_4")
         self.assertEqual(presets[0].queue, "short")
+        self.assertEqual(self.dialog.cmb_preset.currentData(), presets[0].id)
+        # Updating an already-selected preset overwrites it without prompting again.
+        self.dialog.txt_queue.setText("long")
+        with patch("job_manager.submit_dialog.QInputDialog.getText") as prompt_again:
+            self.dialog._save_preset()
+        prompt_again.assert_not_called()
+        presets = self.store.presets_for_host(self.host.id)
+        self.assertEqual(len(presets), 1)
+        self.assertEqual(presets[0].name, "TSUBAME cpu_4")
+        self.assertEqual(presets[0].queue, "long")
+
+    def test_saving_a_new_preset_cancel_or_blank_does_not_save(self):
+        self.dialog.txt_job_name.setText("hello_tsubame")
+        with patch(
+            "job_manager.submit_dialog.QInputDialog.getText",
+            return_value=("TSUBAME cpu_4", False),
+        ):
+            self.dialog._save_preset()
+        with patch(
+            "job_manager.submit_dialog.QInputDialog.getText",
+            return_value=("   ", True),
+        ):
+            self.dialog._save_preset()
+        self.assertEqual(self.store.presets_for_host(self.host.id), [])
 
     def test_deleting_a_preset_asks_then_removes_it(self):
         preset = self.store.add_preset(make_preset(queue="gpu"))
