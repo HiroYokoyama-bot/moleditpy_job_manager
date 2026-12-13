@@ -4,7 +4,7 @@
 
 [TSUBAME 4.0](https://www.t4.cii.isct.ac.jp/) at the Institute of Science Tokyo (ISCT) uses **Altair Grid Engine (UGE / AGE 2023.1.1, version 8.8.1)** (`qsub`, `qstat`, `qdel`). Job Manager supports it with the built-in **SGE / UGE** scheduler and no code changes, as long as the host profile and presets are configured for TSUBAME's resource flags and login-node policies.
 
-> **Verification note (as of 2026-12-13):** Scheduler availability (`AGE 2023.1.1 (8.8.1)`), default `PATH` (`qsub` / `qstat` / `qdel`), `/bin/bash`, and read-only `qstat -u "$USER"` have been verified on a TSUBAME 4.0 login node. Before submitting your first production run, check the **Script preview** tab and verify a short test job.
+> **Verification note (as of 2026-12-13):** Verified end-to-end on TSUBAME 4.0 (`AGE 2023.1.1 (8.8.1)`) with a free trial job (`-g` omitted, `#$ -l cpu_4=1`, `h_rt=0:02:00`, `echo hello`): `submit_job` (`qsub` + job ID parsing), `poll_host` (`qstat -u "$USER"` + `.moleditpy_rc` → `DONE`, `rc=0`), and `tail_log` all succeeded on a compute node. Paid group runs (`-g <group>`) and large multi-file/GPU workflows have not been exhaustively tested yet, so check **Script preview** before your first production run.
 
 ## 1. SSH configuration
 
@@ -20,11 +20,11 @@ Open **Extensions → Job Manager → Job Monitor → Hosts...** and add a host:
 | Hostname | `tsubame` | Or whichever `Host` alias you defined in `~/.ssh/config` |
 | Username | *(leave empty)* | Inherited from `~/.ssh/config` |
 | Scheduler | **SGE / UGE** | Uses `qsub`, `qstat -u "$USER"`, `qdel`, and `#$ -hold_jid` |
-| Remote root | `/gs/bs/<group>/<user>/moleditpy_jobs` | Home directory quota is small; use group storage for larger runs |
+| Remote root | `~/work` or `/gs/bs/<group>/<user>/moleditpy_jobs` | Home directory quota is small; use `~/work` (symlinked to `/work/...`) or group storage for larger runs |
 | Load login profile | **On** | Ensures `module` and environment initialization work on compute nodes |
-| Submit options | `-g <tsubame-group>` | Required by TSUBAME 4.0 (`qsub -g <group> <script>`) |
-| Sample load and memory in the Host Monitor | **Off** | **Important:** avoids periodic CPU/memory probes against shared login nodes; the Host Monitor card still lists your jobs |
-| Poll jobs every | `0` (global default `120 s`) or `180`–`300 s` | Keep polling at `120 s` or slower to avoid high-frequency `qstat` queries |
+| Submit options | `-g <tsubame-group>` | Required for paid runs (`qsub -g <group> <script>`); leave empty only for a free trial run (`h_rt <= 0:03:00`) |
+| Sample load and memory in the Host Monitor | **Off** | **Important:** avoids periodic CPU/memory probes against shared login nodes (especially if your global Host Monitor interval is a few seconds); the Host Monitor card still lists your jobs |
+| Poll jobs every | `180`–`300 s` | **Important:** set this per-host rather than leaving it on `global setting` (`0`) if your global poll interval is shorter than `120 s`, to avoid high-frequency `qstat` queries |
 
 Click **Test Connection** to verify SSH connectivity.
 
@@ -81,7 +81,7 @@ When using Job Manager (especially together with the [Local API](API.md) and AI 
 
 ## Troubleshooting & bug reports
 
-Because live job submission has not yet been tested end-to-end on TSUBAME 4.0, if you run into a bug or unexpected behavior (such as job ID parsing, `qstat` state detection, or submission script issues), please open an issue at [HiroYokoyama/moleditpy_job_manager/issues](https://github.com/HiroYokoyama/moleditpy_job_manager/issues) with the sanitized **Script preview** and any error output.
+Only a minimal free trial job has been verified end-to-end on TSUBAME 4.0 so far. If you run into a bug or unexpected behavior (such as paid-group submission, `qstat` state detection, or submission script issues), please open an issue at [HiroYokoyama/moleditpy_job_manager/issues](https://github.com/HiroYokoyama/moleditpy_job_manager/issues) with the sanitized **Script preview** and any error output.
 
 ## See also
 

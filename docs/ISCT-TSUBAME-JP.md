@@ -4,7 +4,7 @@
 
 東京科学大学（ISCT）のスーパーコンピュータ [TSUBAME 4.0](https://www.t4.cii.isct.ac.jp/) はジョブスケジューラとして **Altair Grid Engine (UGE / AGE 2023.1.1 / 8.8.1)**（`qsub` / `qstat` / `qdel`）を採用しています。Job Manager の標準 **SGE / UGE** スケジューラでそのまま利用できますが、TSUBAME 固有の資源指定および共有ログインノード・AI 利用ポリシーに合わせた設定が必要です。
 
-> **確認状況（2026-12-13 現在）:** TSUBAME 4.0 ログインノード上でのスケジューラ（`AGE 2023.1.1 (8.8.1)`）、標準 `PATH` 上の `qsub` / `qstat` / `qdel`、`/bin/bash`、および読み取り専用の `qstat -u "$USER"` の動作を確認済みです。初回の実ジョブ投入時は **Script preview** タブで生成スクリプトを確認し、短時間のテストジョブで動作を確かめてください。
+> **確認状況（2026-12-13 現在）:** TSUBAME 4.0（`AGE 2023.1.1 (8.8.1)`）上で、無料のお試し実行ジョブ（`-g` なし、`#$ -l cpu_4=1`、`h_rt=0:02:00`、`echo hello`）による End-to-End 動作（`qsub` 投入・ジョブ ID 取得・`qstat -u "$USER"` ポーリング・`.moleditpy_rc` による `DONE` / `rc=0` 判定・`tail_log` でのログ取得）まで確認済みです。課金グループ指定（`-g <group>`）や大規模・GPU ジョブは未検証のため、本番投入前には **Script preview** タブで内容を確認してください。
 
 ## 1. SSH 設定
 
@@ -20,11 +20,11 @@ TSUBAME 4.0 公式「利用の手引き」に従い、`~/.ssh/config` に公開�
 | Hostname | `tsubame` | `~/.ssh/config` に定義した `Host` エイリアス |
 | Username | *（空欄）* | `~/.ssh/config` の設定を使用 |
 | Scheduler | **SGE / UGE** | `qsub`、`qstat -u "$USER"`、`qdel`、`#$ -hold_jid` を使用 |
-| Remote root | `/gs/bs/<グループ名>/<ユーザー名>/moleditpy_jobs` | ホームディレクトリは容量制限が小さいため、グループディスク利用を推奨 |
+| Remote root | `~/work` または `/gs/bs/<グループ名>/<ユーザー名>/moleditpy_jobs` | ホームディレクトリは容量制限が小さいため、`~/work`（`/work/...` へのリンク）やグループディスク利用を推奨 |
 | Load login profile | **ON** | 計算ノード上での `module` や環境初期化を有効化 |
-| Submit options | `-g <TSUBAMEグループ名>` | TSUBAME 4.0 で必須のグループ指定（`qsub -g <group> <script>` として実行） |
-| Sample load and memory in the Host Monitor | **OFF** | **重要:** 共有ログインノードへの定期的な負荷取得（数秒〜10秒間隔）を停止します。OFF でもジョブ一覧は表示されます |
-| Poll jobs every | `0`（グローバル既定 `120 s`）または `180`〜`300 s` | 高頻度な `qstat` ポーリングを避けるため `120 s` 以上を維持してください |
+| Submit options | `-g <TSUBAMEグループ名>` | 本番の課金実行で必須（`qsub -g <group> <script>`）。無料のお試し実行（`h_rt <= 0:03:00`）のみ空欄 |
+| Sample load and memory in the Host Monitor | **OFF** | **重要:** 共有ログインノードへの定期的な負荷取得を停止します（グローバルの Host Monitor 間隔を数秒にしている場合は特に必須）。OFF でもジョブ一覧は表示されます |
+| Poll jobs every | `180`〜`300 s` | **重要:** グローバルのポーリング間隔を `120 s` 未満にしている場合、`global setting`（`0`）のままにせずホスト個別に `180`〜`300 s` を明示設定してください |
 
 設定後、**Test Connection** で接続を確認します。
 
@@ -81,7 +81,7 @@ Job Manager（特に [Local API](API.md) 経由での AI エージェント連�
 
 ## バグ報告・トラブルシューティング
 
-TSUBAME 4.0 上での実際のジョブ投入テストはまだ行っていないため、バグや予期しない挙動（ジョブ ID の取得失敗、`qstat` の状態判定、生成スクリプトの問題など）を見つけた場合は、個人情報やグループ名等を伏せた **Script preview** やエラー出力を添えて [HiroYokoyama/moleditpy_job_manager/issues](https://github.com/HiroYokoyama/moleditpy_job_manager/issues) まで Issue を立ててください。
+TSUBAME 4.0 上での実機確認は最小限の無料お試し実行ジョブのみのため、本番の課金グループ指定や複雑なジョブ等でバグや予期しない挙動（ジョブ ID の取得失敗、`qstat` の状態判定、生成スクリプトの問題など）を見つけた場合は、個人情報やグループ名等を伏せた **Script preview** やエラー出力を添えて [HiroYokoyama/moleditpy_job_manager/issues](https://github.com/HiroYokoyama/moleditpy_job_manager/issues) まで Issue を立ててください。
 
 ## 関連ドキュメント
 
