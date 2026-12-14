@@ -125,7 +125,7 @@ class SettingsDialog(QDialog):
         self.cmb_start_from = QComboBox()
         for value, label in self.START_FROM:
             self.cmb_start_from.addItem(label, value)
-        found = self.cmb_start_from.findData(self.store.get_pref("submit_start_from", "empty"))
+        found = self.cmb_start_from.findData(self.store.get_pref("submit_start_from", "default"))
         self.cmb_start_from.setCurrentIndex(max(0, found))
         self.cmb_start_from.setToolTip(
             "What the submit window fills in when it opens or the host changes. "

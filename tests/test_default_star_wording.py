@@ -1,4 +1,4 @@
-"""The default star says when it takes effect, since by default it does not."""
+"""The default star says when it takes effect; by default it does."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ class TestDefaultStarWording(DialogTestCase):
         return dialog
 
     def test_the_tip_names_the_setting_it_needs(self):
+        self.store.set_pref("submit_start_from", "empty")
         dialog = SubmitDialog(self.service)
         self.addCleanup(dialog.close)
         self.assertIn("New submission starts from", dialog.btn_default_preset.toolTip())
@@ -34,6 +35,7 @@ class TestDefaultStarWording(DialogTestCase):
         self.assertNotIn("not set to that now", tip)
 
     def test_starring_without_the_setting_says_why_nothing_changes(self):
+        self.store.set_pref("submit_start_from", "empty")
         dialog = self.open_on_preset()
         said = []
         self.service.message.connect(said.append)
@@ -55,6 +57,7 @@ class TestDefaultStarWording(DialogTestCase):
     def test_the_behaviour_is_unchanged(self):
         self.store.add_preset(make_preset(id="pb", name="B", host_id=self.host.id))
         self.store.set_default_preset(self.host.id, "pb")
+        self.store.set_pref("submit_start_from", "empty")
         empty = SubmitDialog(self.service)
         self.addCleanup(empty.close)
         self.assertEqual(empty.cmb_preset.currentData(), "")

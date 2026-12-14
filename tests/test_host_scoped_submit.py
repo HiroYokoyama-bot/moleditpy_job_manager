@@ -94,7 +94,11 @@ class TestRememberedPreset(StoreTestCase):
         self.store.set_default_preset("h1", self.first.id)
         self.store.note_preset_used("h1", self.second.id)
 
-    def test_an_empty_form_by_default(self):
+    def test_the_starred_one_by_default(self):
+        self.assertIs(self.store.remembered_preset("h1"), self.first)
+
+    def test_an_empty_form_when_asked(self):
+        self.store.set_pref("submit_start_from", "empty")
         self.assertIsNone(self.store.remembered_preset("h1"))
 
     def test_the_last_one_used(self):

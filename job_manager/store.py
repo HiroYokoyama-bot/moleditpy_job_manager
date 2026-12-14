@@ -152,7 +152,7 @@ DEFAULT_PREFS: Dict[str, Any] = {
     "host_default_commands": {},
     #: What a new submission opens on: "empty", "last" (the preset last
     #: submitted with on that host) or "default" (the host's starred preset).
-    "submit_start_from": "empty",
+    "submit_start_from": "default",
     #: {host_id: preset_id}, for submit_start_from.
     "last_presets": {},
     "default_presets": {},
@@ -1284,7 +1284,7 @@ class JobStore:
         None for the default, an empty form; otherwise the host's starred
         preset, or the one last submitted with -- whichever Settings picked.
         """
-        mode = self.get_pref("submit_start_from", "empty")
+        mode = self.get_pref("submit_start_from", "default")
         key = {"last": "last_presets", "default": "default_presets"}.get(mode)
         if not key or not host_id:
             return None
