@@ -17,7 +17,7 @@ import logging
 from typing import Any, Optional
 
 PLUGIN_NAME = "Job Manager"
-PLUGIN_VERSION = "3.22.3"
+PLUGIN_VERSION = "3.22.4"
 PLUGIN_AUTHOR = "HiroYokoyama"
 
 PLUGIN_DESCRIPTION = "Submit calculations to remote HPC clusters over SSH, track queue status, and fetch results back into MoleditPy. Ready-made command lines for ORCA, Gaussian, CP2K, GAMESS, MOPAC, NWChem, Psi4, PySCF, Quantum ESPRESSO, VASP and xTB; job lists save as SQLite .pmejdb or legacy .pmejbs and export to CSV and reopen by drag and drop. Runs on this machine too, with no SSH; chains jobs with each scheduler's own dependency flag; and can hold a job until a chosen time. Installing paramiko adds a backend that keeps one SSH session open and can log in with a password. Optional cryptography adds authenticated Job Server destinations on localhost, private LANs or Tailscale."
@@ -372,11 +372,13 @@ def _install_beacon() -> None:
 
 
 def _take_tracking_back() -> bool:
-    """Stop the tray process a previous MoleditPy handed its jobs to.
+    """Stop the standalone or tray Job Manager already tracking the jobs.
 
     Before the job list is read: that process may be part way through saving
     it, and two trackers would query every host twice and announce every job
-    ending twice. See :mod:`.handoff` and :mod:`.instances`.
+    ending twice -- a standalone monitor opened before MoleditPy did exactly
+    that, down to fighting this plugin for the API and web monitor ports.
+    See :mod:`.handoff` and :mod:`.instances`.
 
     True when there was one to take over from: the Job Manager was already
     running, so this session counts as having opened it.
@@ -390,13 +392,13 @@ def _take_tracking_back() -> bool:
         # A tray process the last MoleditPy started may not have registered yet.
         instances.wait_while_starting(directory)
         for data in instances.live_instances(directory):
-            if data.get("role") == instances.ROLE_TRAY:
+            if data.get("role") in (instances.ROLE_TRAY, instances.ROLE_STANDALONE):
                 took_over = True
                 instances.send_request(directory, int(data["pid"]), instances.ACTION_STOP)
                 if not instances.wait_until_gone(directory, int(data["pid"])):
-                    logging.warning("Job Manager: the background tray process did not stop")
+                    logging.warning("Job Manager: the other Job Manager did not stop")
     except Exception:
-        logging.debug("Job Manager: the tray process was not stopped", exc_info=True)
+        logging.debug("Job Manager: the other Job Manager was not stopped", exc_info=True)
     return took_over
 
 

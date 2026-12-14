@@ -242,6 +242,18 @@ class TestAMonitorOpenedByHand(StandaloneTestCase):
         monitor.assert_called_once()
         self.assertEqual(mine(self.dir)["role"], instances.ROLE_STANDALONE)
 
+    def test_a_stop_request_ends_the_process(self):
+        # MoleditPy starting beside it takes the tracking back, as from a tray.
+        windows = self.monitor()
+        with patch.object(windows, "open_monitor"):
+            windows.start()
+        self.assertEqual(windows.beacon.handlers[instances.ACTION_STOP], self.app.quit)
+        stop = MagicMock()
+        windows.beacon.handlers[instances.ACTION_STOP] = stop
+        instances.send_request(self.dir, os.getpid(), instances.ACTION_STOP)
+        windows.beacon.check_requests()
+        stop.assert_called_once()
+
     def test_the_host_view_opens_the_host_monitor(self):
         windows = self.monitor()
         with patch.object(windows, "open_host_monitor") as hosts:
@@ -442,6 +454,19 @@ class TestMoleditPyTakesItBack(unittest.TestCase):
             patch("job_manager.instances.wait_until_gone", return_value=True) as wait,
         ):
             job_manager._take_tracking_back()
+        send.assert_called_once_with(self.dir, 4242, instances.ACTION_STOP)
+        wait.assert_called_once_with(self.dir, 4242)
+
+    def test_a_registered_standalone_is_asked_to_stop_and_waited_for(self):
+        # Opened before MoleditPy, it tracked beside the plugin and fought it
+        # for the API and web monitor ports.
+        fake_instance(self.dir, self.instance_server, 4242, instances.ROLE_STANDALONE)
+        fake_instance(self.dir, self.instance_server, 4343, instances.ROLE_MOLEDITPY)
+        with (
+            patch("job_manager.instances.send_request") as send,
+            patch("job_manager.instances.wait_until_gone", return_value=True) as wait,
+        ):
+            self.assertTrue(job_manager._take_tracking_back())
         send.assert_called_once_with(self.dir, 4242, instances.ACTION_STOP)
         wait.assert_called_once_with(self.dir, 4242)
 

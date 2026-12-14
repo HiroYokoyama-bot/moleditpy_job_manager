@@ -155,7 +155,7 @@ class StandaloneMonitor(_StandaloneWindows):
         # Opened by hand is opened: see TrayController.keep_running.
         if self.presence.tray is not None:
             self.presence.tray.mark_opened()
-        self._start_beacon(instances.ROLE_STANDALONE)
+        self._start_beacon(instances.ROLE_STANDALONE, {instances.ACTION_STOP: self.app.quit})
         if host_view:
             self.open_host_monitor()
         else:
@@ -212,7 +212,7 @@ class StandaloneTray(_StandaloneWindows):
 
     def start_as_window(self) -> None:
         """Nowhere to live but a window: a monitor, as a plain launch opens."""
-        self._start_beacon(instances.ROLE_STANDALONE)
+        self._start_beacon(instances.ROLE_STANDALONE, {instances.ACTION_STOP: self.app.quit})
         self.open_monitor()
 
 
