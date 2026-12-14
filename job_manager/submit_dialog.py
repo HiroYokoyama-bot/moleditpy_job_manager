@@ -1040,7 +1040,7 @@ class SubmitDialog(QDialog):
     )
 
     def _star_in_use(self) -> bool:
-        return self.store.get_pref("submit_start_from", "empty") == "default"
+        return self.store.get_pref("submit_start_from", "default") == "default"
 
     def _default_star_tip(self) -> str:
         tip = "Make this preset the host's default."

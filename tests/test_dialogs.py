@@ -1905,6 +1905,7 @@ class TestCommandTemplateDropdown(DialogTestCase):
     def test_a_new_form_opens_on_the_starred_preset_when_asked(self):
         preset = self.store.add_preset(make_preset(host_id=self.host.id, name="starred"))
         self.store.set_default_preset(self.host.id, preset.id)
+        self.store.set_pref("submit_start_from", "empty")
         self.dialog._on_host_changed()
         self.assertEqual(self.dialog.cmb_preset.currentData(), "")
         self.store.set_pref("submit_start_from", "default")

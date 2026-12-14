@@ -109,8 +109,8 @@ class TestPolling(SettingsTestCase):
 
 
 class TestSubmit(SettingsTestCase):
-    def test_a_new_submission_starts_empty_by_default(self):
-        self.assertEqual(self.dialog().cmb_start_from.currentData(), "empty")
+    def test_a_new_submission_starts_from_the_starred_preset_by_default(self):
+        self.assertEqual(self.dialog().cmb_start_from.currentData(), "default")
 
     def test_the_starting_point_is_saved(self):
         dialog = self.dialog()

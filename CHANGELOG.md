@@ -6,6 +6,14 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.22.3 — 2026-12-14
+
+- A new submission now starts from the host's starred (★ Default) preset
+  by default: `submit_start_from` defaults to "default" instead of "empty",
+  so starring a preset is enough to make it the initial form. Hosts without
+  a starred preset still open on an empty form, and a saved
+  "New submission starts from" choice is unchanged.
+
 ## 3.22.2 — 2026-12-14
 
 - Metadata release: added CITATION.cff so Zenodo records list the
