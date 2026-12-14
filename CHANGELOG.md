@@ -6,6 +6,14 @@ are those of the GitHub releases.
 Bugs that produced wrong results without any visible error are marked
 **Wrong results**, with the versions they affected and what to redo.
 
+## 3.22.4 — 2026-12-14
+
+- Starting MoleditPy while a standalone Job Manager monitor is running now
+  closes the standalone, takes over tracking, and reopens the monitor inside
+  MoleditPy, as it already did for the background tray process. Before, both
+  tracked the same jobs and fought over the local API (8765) and web monitor
+  (8770) ports.
+
 ## 3.22.3 — 2026-12-14
 
 - A new submission now starts from the host's starred (★ Default) preset
