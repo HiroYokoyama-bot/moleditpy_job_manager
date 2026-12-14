@@ -371,7 +371,7 @@ def _install_beacon() -> None:
         _beacon = None
 
 
-def _take_tracking_back() -> bool:
+def _take_tracking_back() -> "tuple[bool, bool]":
     """Stop the standalone or tray Job Manager already tracking the jobs.
 
     Before the job list is read: that process may be part way through saving
@@ -380,10 +380,13 @@ def _take_tracking_back() -> bool:
     that, down to fighting this plugin for the API and web monitor ports.
     See :mod:`.handoff` and :mod:`.instances`.
 
-    True when there was one to take over from: the Job Manager was already
-    running, so this session counts as having opened it.
+    ``(took_over, reopen_monitor)``: took_over when there was one to take
+    over from, so this session counts as having opened the Job Manager;
+    reopen_monitor when a standalone window was closed doing it, so the
+    monitor comes back inside MoleditPy instead of vanishing.
     """
     took_over = False
+    reopen_monitor = False
     try:
         from . import instances
         from .store import default_data_dir
@@ -394,12 +397,18 @@ def _take_tracking_back() -> bool:
         for data in instances.live_instances(directory):
             if data.get("role") in (instances.ROLE_TRAY, instances.ROLE_STANDALONE):
                 took_over = True
-                instances.send_request(directory, int(data["pid"]), instances.ACTION_STOP)
-                if not instances.wait_until_gone(directory, int(data["pid"])):
+                pid = int(data["pid"])
+                instances.send_request(directory, pid, instances.ACTION_STOP)
+                if instances.wait_until_gone(directory, pid):
+                    reopen_monitor = reopen_monitor or data.get("role") == instances.ROLE_STANDALONE
+                else:
+                    # Withdrawn, not left pending: a hung process that
+                    # recovers later must not quit out of nowhere.
+                    instances.withdraw_request(directory, pid)
                     logging.warning("Job Manager: the other Job Manager did not stop")
     except Exception:
         logging.debug("Job Manager: the other Job Manager was not stopped", exc_info=True)
-    return took_over
+    return took_over, reopen_monitor
 
 
 def _keep_what_was_taken_over(store: Optional[Any] = None) -> None:
@@ -616,7 +625,7 @@ def initialize(context) -> None:
 
     # One store for both peeks: each used to build its own, which parses both
     # files twice at every launch.
-    took_over = _take_tracking_back()
+    took_over, reopen_monitor = _take_tracking_back()
     store = _startup_store()
     _resume_tracking(store)
     if took_over or opened_before:
@@ -625,6 +634,10 @@ def initialize(context) -> None:
     # already built rather than making a second one.
     _resume_api(store)
     _resume_web(store)
+    if reopen_monitor:
+        # The standalone window the user had open was closed to take over;
+        # bring the monitor back here rather than making it vanish.
+        show_monitor(context)
 
 
 def _resume_web(store: Optional[Any] = None) -> None:

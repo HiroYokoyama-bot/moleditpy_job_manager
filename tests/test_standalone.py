@@ -466,9 +466,22 @@ class TestMoleditPyTakesItBack(unittest.TestCase):
             patch("job_manager.instances.send_request") as send,
             patch("job_manager.instances.wait_until_gone", return_value=True) as wait,
         ):
-            self.assertTrue(job_manager._take_tracking_back())
+            # Took over, and a window was closed: reopen the monitor here.
+            self.assertEqual(job_manager._take_tracking_back(), (True, True))
         send.assert_called_once_with(self.dir, 4242, instances.ACTION_STOP)
         wait.assert_called_once_with(self.dir, 4242)
+
+    def test_a_standalone_that_does_not_stop_has_its_request_withdrawn(self):
+        # Left pending, the stop would fire whenever the hung process
+        # recovered -- a window quitting out of nowhere.
+        fake_instance(self.dir, self.instance_server, 4242, instances.ROLE_STANDALONE)
+        with (
+            patch("job_manager.instances.send_request"),
+            patch("job_manager.instances.wait_until_gone", return_value=False),
+            patch("job_manager.instances.withdraw_request") as withdraw,
+        ):
+            self.assertEqual(job_manager._take_tracking_back(), (True, False))
+        withdraw.assert_called_once_with(self.dir, 4242)
 
     def test_taking_over_says_so(self):
         fake_instance(self.dir, self.instance_server, 4242, instances.ROLE_TRAY)
@@ -476,11 +489,12 @@ class TestMoleditPyTakesItBack(unittest.TestCase):
             patch("job_manager.instances.send_request"),
             patch("job_manager.instances.wait_until_gone", return_value=True),
         ):
-            self.assertTrue(job_manager._take_tracking_back())
+            # A tray process has no window to reopen.
+            self.assertEqual(job_manager._take_tracking_back(), (True, False))
 
     def test_with_nothing_running_there_is_nothing_taken_over(self):
         fake_instance(self.dir, self.instance_server, 4343, instances.ROLE_MOLEDITPY)
-        self.assertFalse(job_manager._take_tracking_back())
+        self.assertEqual(job_manager._take_tracking_back(), (False, False))
 
     def test_a_taken_over_job_manager_is_kept_running_after_moleditpy(self):
         # It was running before this MoleditPy started, so closing MoleditPy
@@ -489,18 +503,28 @@ class TestMoleditPyTakesItBack(unittest.TestCase):
         context = MagicMock()
         context.get_window.return_value = None
         with (
-            patch.object(job_manager, "_take_tracking_back", return_value=True),
+            patch.object(job_manager, "_take_tracking_back", return_value=(True, False)),
             patch.object(job_manager, "_mark_opened") as opened,
         ):
             job_manager.initialize(context)
         self.assertIsNotNone(job_manager.get_service(create=False))
         opened.assert_called_once()
 
+    def test_taking_over_a_standalone_window_reopens_the_monitor(self):
+        context = MagicMock()
+        context.get_window.return_value = None
+        with (
+            patch.object(job_manager, "_take_tracking_back", return_value=(True, True)),
+            patch.object(job_manager, "show_monitor") as show,
+        ):
+            job_manager.initialize(context)
+        show.assert_called_once_with(context)
+
     def test_nothing_taken_over_leaves_it_unopened(self):
         context = MagicMock()
         context.get_window.return_value = None
         with (
-            patch.object(job_manager, "_take_tracking_back", return_value=False),
+            patch.object(job_manager, "_take_tracking_back", return_value=(False, False)),
             patch.object(job_manager, "_mark_opened") as opened,
         ):
             job_manager.initialize(context)

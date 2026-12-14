@@ -452,12 +452,12 @@ class TestHostStyleReload(ApiEntryTestCase):
         # Job Manager instead of handing it back.
         context = self.make_context()
         first = self.load_copy("jm_reload_taken_a")
-        with patch.object(first, "_take_tracking_back", return_value=True):
+        with patch.object(first, "_take_tracking_back", return_value=(True, False)):
             first.initialize(context)
         self.assertTrue(self._tray_of(first).opened)
 
         second = self.load_copy("jm_reload_taken_b")
-        with patch.object(second, "_take_tracking_back", return_value=False):
+        with patch.object(second, "_take_tracking_back", return_value=(False, False)):
             second.initialize(context)
         self.assertIsNotNone(second.get_service(create=False))
         self.assertTrue(self._tray_of(second).opened)
@@ -465,11 +465,11 @@ class TestHostStyleReload(ApiEntryTestCase):
     def test_a_reload_of_an_unopened_load_stays_unopened(self):
         context = self.make_context()
         first = self.load_copy("jm_reload_unopened_a")
-        with patch.object(first, "_take_tracking_back", return_value=False):
+        with patch.object(first, "_take_tracking_back", return_value=(False, False)):
             first.initialize(context)
 
         second = self.load_copy("jm_reload_unopened_b")
-        with patch.object(second, "_take_tracking_back", return_value=False):
+        with patch.object(second, "_take_tracking_back", return_value=(False, False)):
             second.initialize(context)
         self.assertIsNone(second.get_service(create=False))
 
